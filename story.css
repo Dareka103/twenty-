@@ -168,3 +168,6 @@ form input:focus{outline:4px solid var(--plum);outline-offset:0}
  .card .s,.card[data-state] .s,.pin.up,.held{transform:none!important}
  .in{transform:none!important}
 }
+
+.letter .secret{--b:var(--guava);font-size:19px;padding:15px 24px;margin:0 0 1.2em}
+.letter [hidden]{display:none}

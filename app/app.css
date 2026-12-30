@@ -130,3 +130,5 @@ dialog.letter{background:var(--marigold);max-width:none;max-height:none;height:1
  .topics{columns:2;column-gap:56px} .topics details{break-inside:avoid} .where dl{grid-template-columns:1fr 1fr;gap:22px 48px} .find{grid-template-columns:minmax(0,1fr) auto;align-items:center}
  .goals{grid-template-columns:1fr 1fr;gap:24px 48px} .you>.add,.more{max-width:620px} .more ul{grid-template-columns:1fr} .kept,.backup{max-width:720px}
 }
+
+.letter .sheet div button{margin-bottom:14px}.letter [hidden]{display:none}

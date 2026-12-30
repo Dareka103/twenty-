@@ -289,6 +289,9 @@ async function gate() {
   if (!r) return enter(wordScene(), 1);
   D = r; enter(Gift.store.get('twenty.done') ? againScene() : readyScene(), 1);
 }
+// a paragraph under a cover: tap to read, tap again to hide it
+function secretBit(p) { const b = el('button', 'btn secret', say(p.label)), t = el('p', '', say(p.hidden)); b.type = 'button'; t.hidden = true; b.setAttribute('aria-expanded', 'false');
+  b.onclick = () => { t.hidden = !t.hidden; b.setAttribute('aria-expanded', !t.hidden); b.textContent = t.hidden ? say(p.label) : 'Hide it, someone’s coming'; play(t.hidden ? 'tap' : 'oops') }; return el('div', '', null, [b, t]) }
 function begin(content) { D = content; try { globalThis.Sound?.custom?.(D.music?.cuts, D.music?.key) } catch {} if (!list.length) build(); rolled = false; let i = 0; if (PREVIEW && Q.get('at')) { i = Math.max(0, list.findIndex(s => s.id === Q.get('at'))); if (list.findIndex(s => s.id === 'turn') < i) { rolled = true; num.roll1 = num.roll9 = 1 } } at = i; enter(list[i], 1) }
 
 /* ================================================================ the story */
@@ -396,7 +399,7 @@ function build() {
     const s = scene('goals', 'goals', 'plum', 'full', [el('h2', 'md', `${inWords(G.length)} things for twenty`), el('p', 'say', 'Heart the ones you want. All of them, two of them, none of them.'), ul, tally], (W, H, P, U) => ({ bg: C.W, b: [[W * 1.0, H * .06, U * .3, U * .26, C.S], [W * .02, H * 1.0, U * .62, U * (P ? .27 : .2), C.S]], num: { x: W * (P ? .84 : .88), y: H * (P ? .1 : .14), h: U * (P ? .13 : .15), c: C.G, look: [-.7, .7], rot: .1 } }), { nofit: true, wide: '88vw' }); s.inn.style.height = '100%'; s.inn.querySelector('h2').style.maxWidth = P ? '8.2em' : ''; add(s) }
 
   /* 12 */
-  { const L = el('div', 'letter', null, [...arr(D.message).map(p => el('p', '', say(p))), el('p', 'sign', say(D.from))]); L.dataset.hold = 1; L.tabIndex = 0; L.setAttribute('role', 'group'); L.setAttribute('aria-label', 'A letter');
+  { const L = el('div', 'letter', null, [...arr(D.message).map(p => p.hidden ? secretBit(p) : el('p', '', say(p))), el('p', 'sign', say(D.from))]); L.dataset.hold = 1; L.tabIndex = 0; L.setAttribute('role', 'group'); L.setAttribute('aria-label', 'A letter');
     const s = scene('letter', 'letter', 'plum', 'full mid clear', [L], (W, H, P, U) => ({ bg: C.W, b: [[W * 1.1, -H * .12, U * .3, U * .2, C.S, { wob: .4 }], [-W * .1, H * 1.12, U * .4, U * .2, C.S, { wob: .4 }]], num: { x: W * .5, y: H + U * .5, h: U * .2, c: C.G, hop: 0, lid: 0 } }), { nofit: true, wide: '100%', enter() { mood('letter'); L.scrollTop = 0 }, leave() { mood('twenty') } }); add(s) }
 
   /* 13 */

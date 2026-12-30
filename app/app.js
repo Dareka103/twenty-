@@ -296,7 +296,7 @@
       backup(), installHint(true));
   }
   function letter() {
-    sheet.className = 'letter'; sheet.replaceChildren(h('div.sheet', null, (content.message || []).map(p => h('p', null, p)), h('p.sign', null, content.from), h('button.solid', { type: 'button', onclick: () => sheet.close() }, 'Close')));
+    sheet.className = 'letter'; sheet.replaceChildren(h('div.sheet', null, (content.message || []).map(p => { if (!p.hidden) return h('p', null, p); const t = h('p', null, p.hidden), b = h('button.solid', { type: 'button', onclick: () => { t.hidden = !t.hidden; b.textContent = t.hidden ? p.label : 'Hide it, someone’s coming'; } }, p.label); t.hidden = true; return h('div', null, b, t); }), h('p.sign', null, content.from), h('button.solid', { type: 'button', onclick: () => sheet.close() }, 'Close')));
     if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; sound('reveal');
   }
   const pack = () => JSON.stringify({ kind: 'twenty-backup', saved: today, app: state, hearts });
