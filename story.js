@@ -5,6 +5,7 @@ const C = { K: '#3b0b2e', K2: '#5b1a48', G: '#ff4d9d', M: '#ffb81c', L: '#ffc4e1
 const Q = new URLSearchParams(location.search), PREVIEW = Q.has('preview');
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const play = n => { try { globalThis.Sound?.play?.(n) } catch {} };
+const muffle = b => { try { globalThis.Sound?.muffle?.(b) } catch {} };
 const mood = n => { try { globalThis.Sound?.mood?.(n) } catch {} };
 const wake = () => { try { globalThis.Sound?.start?.() } catch {} };
 const read = (k, d) => { try { return JSON.parse(Gift.store.get(k)) ?? d } catch { return d } };
@@ -288,7 +289,7 @@ async function gate() {
   if (!r) return enter(wordScene(), 1);
   D = r; enter(Gift.store.get('twenty.done') ? againScene() : readyScene(), 1);
 }
-function begin(content) { D = content; if (!list.length) build(); rolled = false; let i = 0; if (PREVIEW && Q.get('at')) { i = Math.max(0, list.findIndex(s => s.id === Q.get('at'))); if (list.findIndex(s => s.id === 'turn') < i) { rolled = true; num.roll1 = num.roll9 = 1 } } at = i; enter(list[i], 1) }
+function begin(content) { D = content; try { globalThis.Sound?.custom?.(D.music?.cuts, D.music?.key) } catch {} if (!list.length) build(); rolled = false; let i = 0; if (PREVIEW && Q.get('at')) { i = Math.max(0, list.findIndex(s => s.id === Q.get('at'))); if (list.findIndex(s => s.id === 'turn') < i) { rolled = true; num.roll1 = num.roll9 = 1 } } at = i; enter(list[i], 1) }
 
 /* ================================================================ the story */
 const arr = x => Array.isArray(x) ? x : [];
@@ -297,7 +298,7 @@ const inWords = n => { const w = words[n] || String(n); return w[0].toUpperCase(
 function build() {
   const add = s => (list.push(s), s);
   /* 1 */
-  add(scene('birthday', 'birthday', 'plum', '', [el('h1', 'xl', `Happy birthday, ${say(D.nickname || D.name)}`), el('p', 'say', `You just finished a whole year of being nineteen. Here’s how it went, from ${say(D.from)}.`), el('p', 'say', 'Tap to go on. Take as long as you like.')],
+  add(scene('birthday', 'birthday', 'plum', '', [el('h1', 'xl', `Happy birthday, ${say(D.names?.birthday || D.nickname || D.name)}`), el('p', 'say', `You just finished a whole year of being nineteen. Here’s how it went, from ${say(D.from)}.`), el('p', 'say', 'Tap to go on. Take as long as you like.')],
     (W, H, P, U) => ({ bg: C.G, b: P ? [[W * .5, H * .98, U * .78, U * .42, C.M], [W * .02, H * .6, U * .15, U * .15, C.L], [W * 1.02, H * .58, U * .13, U * .2, C.M], 0, 0, [W * .06, H * 1.02, U * .3, U * .15, C.L]] : [[W * .78, H * 1.0, U * .72, U * .42, C.M], [W * .56, H * .14, U * .13, U * .13, C.L], [W * .98, H * .2, U * .16, U * .2, C.M], 0, 0, [W * .56, H * 1.02, U * .28, U * .15, C.L]],
       num: { x: P ? W * .5 : W * .76, y: P ? H * .75 : H * .56, h: P ? U * .6 : Math.min(U * .54, W * .3), c: C.K, look: P ? [0, -1] : [-1, -.2], hat: 1 } }), { mh: '50%', enter() { mood('nineteen'); play('reveal'); burst(70, P ? W * .5 : W * .76, H * .6, .95); return null } }));
 
@@ -310,7 +311,7 @@ function build() {
     add(scene('stat' + (i || ''), 'stats', 'plum', 'stat', [i ? null : el('p', 'rank', 'Nineteen in numbers'), n, el('h2', 'md', say(s.label)), s.note ? el('p', 'say', say(s.note)) : null],
       (W, H, P, U) => ({ bg, b: P ? [[W * (i % 2 ? .22 : .8), H * .25, U * .52, U * .5, c1], [W * (i % 2 ? .95 : .08), H * .92, U * .4, U * .34, c2], [W * (i % 2 ? .92 : .96), H * .62, U * .1, U * .1, c2]] : [[W * (i % 2 ? .2 : .34), H * .4, U * .62, U * .52, c1], [W * .82, H * .95, U * .5, U * .4, c2], [W * .62, H * .12, U * .1, U * .1, c2]],
         num: { x: P ? W * (i % 2 ? .42 : .36) : W * .78, y: P ? H * .81 : H * .62, h: P ? Math.min(U * .46, H * .2) : Math.min(U * .44, W * .26), c: C.K, look: P ? [.1, -1] : [-1, -.5], rot: i % 2 ? .08 : -.08 } }),
-      { mh: P ? '64%' : '100%', enter() { if (!isN) { n.textContent = full; play('pop'); return null }
+      { mh: P ? '64%' : '100%', enter() { if (s.sound) setTimeout(() => { if (cur?.el.contains(n)) play(s.sound) }, isN ? 1650 : 420); if (!isN) { n.textContent = full; play('pop'); return null }
         n.textContent = (0).toFixed(dec); let raf, t0 = 0, lastTick = 0; const D2 = 1300, o = { done: calm.matches };
         const put = q => { n.textContent = (v * q).toLocaleString('en-IN', { minimumFractionDigits: dec, maximumFractionDigits: dec }) };
         o.finish = () => { o.done = true; cancelAnimationFrame(raf); n.textContent = full; play('pop'); num.y.s -= 700; num.sy.s += 5 }; o.stop = () => { o.done = true; cancelAnimationFrame(raf); n.textContent = full };
@@ -331,7 +332,7 @@ function build() {
     add(scene('milestone' + (i || ''), 'milestones', 'plum', '', [r, t, p], w, { mh: P ? '45%' : '100%', wide: P ? '' : '41vw', enter() {
       if (!top) { play('pop'); return null }
       play('drum'); [t, p].forEach(e => e?.classList.add('held')); num.h.t *= .75;
-      return stagedReveal([[1500, () => { t.classList.remove('held'); play('reveal'); num.h.t /= .75; num.y.s -= 900; burst(90, num.x.v, num.y.v, .9) }], [1950, () => p?.classList.remove('held')]]) } }));
+      return stagedReveal([[1500, () => { t.classList.remove('held'); play('reveal'); setTimeout(() => play('claps'), 180); num.h.t /= .75; num.y.s -= 900; burst(90, num.x.v, num.y.v, .9) }], [1950, () => p?.classList.remove('held')]]) } }));
   });
 
   /* 4 */
@@ -352,13 +353,13 @@ function build() {
   /* 6 */
   if (arr(D.embarrassing).length) { let open = 0; const br = [['46% 54% 58% 42%/60% 48% 52% 40%', '56% 44% 46% 54%/46% 58% 42% 54%'], ['58% 42% 44% 56%/48% 56% 44% 52%', '44% 56% 58% 42%/58% 44% 56% 42%'], ['50% 50% 40% 60%/54% 42% 58% 46%', '42% 58% 54% 46%/44% 58% 44% 56%']], E = arr(D.embarrassing);
     const kids = E.map((x, i) => { const c = el('div', 'cover'), t = el('p', 't hid', say(x.title)), n = el('p', 'n hid', say(x.note)), b = el('button', 'lid', `Exhibit ${String.fromCharCode(65 + i)}`); b.setAttribute('aria-expanded', 'false'); b.style.cssText = `--br:${br[i % 3][0]};--br2:${br[i % 3][1]};--ad:${-i * 1.3}s;--gx:${[-12, 14, -6][i % 3]}vw;--gr:${[-24, 30, -16][i % 3]}deg`;
-      b.onclick = () => { b.setAttribute('aria-expanded', 'true'); b.classList.add('gone'); c.classList.add('open'); c.tabIndex = -1; c.focus({ preventScroll: true }); c.style.outline = 'none'; b.disabled = true; setTimeout(() => b.remove(), 800); play(x.src ? 'shutter' : 'oops'); open++; num.blush.t = open / E.length; num.lid.t = open === E.length ? 0 : 1; num.y.s += 700; num.rot.s += 2 * (open % 2 ? 1 : -1) }; if (x.src) { c.classList.add('pic'); const im = el('img'); im.src = x.src; im.alt = ''; const th = el('button', 'thumb hid', null, [im]); th.type = 'button'; th.setAttribute('aria-label', 'See the photo bigger');
+      b.onclick = () => { b.setAttribute('aria-expanded', 'true'); b.classList.add('gone'); c.classList.add('open'); c.tabIndex = -1; c.focus({ preventScroll: true }); c.style.outline = 'none'; b.disabled = true; setTimeout(() => b.remove(), 800); play(x.sound || (x.src ? 'shutter' : 'oops')); open++; if (open === E.length) setTimeout(() => muffle(false), 900); num.blush.t = open / E.length; num.lid.t = open === E.length ? 0 : 1; num.y.s += 700; num.rot.s += 2 * (open % 2 ? 1 : -1) }; if (x.src) { c.classList.add('pic'); const im = el('img'); im.src = x.src; im.alt = ''; const th = el('button', 'thumb hid', null, [im]); th.type = 'button'; th.setAttribute('aria-label', 'See the photo bigger');
         th.onclick = () => { const bi = el('img'); bi.src = x.src; bi.alt = say(x.title); const d = el('button', 'big', null, [bi]); d.type = 'button'; d.setAttribute('aria-label', 'Close the photo'); const close = () => { d.remove(); removeEventListener('keydown', key, true); th.focus({ preventScroll: true }) }, key = e => { e.stopPropagation(); if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close() } }; d.onclick = close; for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend']) d.addEventListener(ev, e => e.stopPropagation()); addEventListener('keydown', key, true); document.body.append(d); d.focus(); play('pop') };
         c.append(th) }
       c.append(t, n, b); return c });
     add(scene('oops', 'oops', 'plum', '', [el('h2', 'lg', 'We need to talk about this'), el('p', 'say', 'Tap each one. It’s all said with love.'), el('div', 'covers', null, kids)], (W, H, P, U) => ({ bg: C.M,
       b: P ? [[W * .96, H * .2, U * .24, U * .24, C.L], [W * .02, H * .86, U * .24, U * .3, C.L], 0, 0, 0, [W * .5, H * 1.04, U * .56, U * .24, C.G]] : [[W * .92, H * .16, U * .3, U * .28, C.L], [W * .56, H * .92, U * .2, U * .2, C.L], 0, 0, 0, [W * .78, H * .98, U * .5, U * .36, C.G]],
-      num: { x: P ? W * .42 : W * .77, y: P ? H * .92 : H * .6, h: P ? U * .32 : Math.min(U * .54, W * .3), c: C.W, look: [P ? 0 : -.8, P ? -1 : -.3], rot: -.05 } }), { mh: P ? '81%' : '100%', enter() { play('drum') } })) }
+      num: { x: P ? W * .42 : W * .77, y: P ? H * .92 : H * .6, h: P ? U * .32 : Math.min(U * .54, W * .3), c: C.W, look: [P ? 0 : -.8, P ? -1 : -.3], rot: -.05 } }), { mh: P ? '81%' : '100%', leave() { muffle(false) }, enter() { play('scratch'); muffle(open < E.length) } })) }
 
   /* 7 */
   if (arr(D.photos).length) { const strip = el('div', 'strip'); strip.dataset.hold = 1; strip.tabIndex = 0; strip.setAttribute('aria-label', 'Photos, scroll sideways'); strip.setAttribute('role', 'group');
@@ -378,7 +379,7 @@ function build() {
   const yes = el('button', 'btn', 'I’m ready'); yes.style.marginTop = '28px';
   const turn = add(scene('turn', 'turn', 'white', 'bot', [el('h2', 'xl', 'Ready to enter your 20s?'), yes], (W, H, P, U) => ({ bg: C.K, b: [[P ? W * .5 : W * .75, H * (P ? .34 : .5), U * .44, U * .42, C.K2, { wob: .5 }], [W * .5, H * 1.5, W * .5, H * .1, C.G]], num: { x: P ? W * .5 : W * .75, y: H * (P ? .34 : .5), h: P ? U * .52 : U * .5, c: C.W, look: P ? [0, .9] : [-1, 0], hop: .3 } }), { mh: '54%', gate() { yes.classList.remove('nudge'); void yes.offsetWidth; yes.classList.add('nudge'); yes.focus({ preventScroll: true }) }, before() { yes.classList.remove('nudge') }, enter() { mood('turn') } }));
   yes.onclick = () => theMoment();
-  const hi = add(scene('twenty', 'turn', 'plum', 'late', [el('h2', 'xl', `Welcome to your twenties, ${say(D.nickname || D.name)}`), el('p', 'say', 'Look at all that sky.')], morning, { mh: '42%' }));
+  const hi = add(scene('twenty', 'turn', 'plum', 'late', [el('h2', 'xl', `Welcome to your twenties, ${say(D.names?.twenty || D.nickname || D.name)}`), el('p', 'say', 'Look at all that sky.')], morning, { mh: '42%' }));
 
   /* 10 */
   if (arr(D.vision).length) { const V = arr(D.vision), per = P ? 2 : Math.ceil(V.length / (V.length > 5 ? 2 : 1)), shape = ['999px 999px 18px 18px', '20px', '46% 54% 50% 50%/52% 46% 54% 48%', '14px 90px 14px 14px', '26px 26px 90px 26px', '20px', '999px', '18px 18px 18px 80px'], fr = [1.05, 1.15, .95, 1.1], fc = P ? [[5, 6.4], [6.6, 5], [4.8, 6], [6, 5.2]] : [[5, 7, 5.4, 6.4], [6.8, 5, 6.6, 5.2]], wall = el('div', 'wall'), pins = [];
@@ -401,7 +402,7 @@ function build() {
   /* 13 */
   const o = el('a', 'btn', 'Open it'); o.href = 'app/index.html?from=story'; o.style.cssText = '--b:var(--plum);--bi:var(--white);margin-top:28px';
   o.onclick = e => { e.preventDefault(); if (busy) return; busy = true; play('unlock'); const r = o.getBoundingClientRect(), c = el('div'); c.id = 'cover'; c.style.left = r.left + r.width / 2 + 'px'; c.style.top = r.top + r.height / 2 + 'px'; document.body.append(c); num.x.t = r.left + r.width / 2; num.y.t = r.top + r.height / 2; num.h.t = 0; void c.offsetWidth; c.style.transform = `scale(${Math.hypot(W, H) / 18})`; setTimeout(() => { location.href = o.href }, calm.matches ? 60 : 820) };
-  add(scene('last', 'last', 'plum', '', [el('h2', 'xl', 'One last thing, for the whole year'), o], (W, H, P, U) => ({ bg: C.M, b: P ? [[W * .5, H * .8, U * .6, U * .42, C.S], [W * .02, H * .58, U * .14, U * .14, C.W], 0, 0, 0, [W * .24, H * 1.02, U * .5, U * .2, C.W], [W * .95, H * 1.03, U * .34, U * .24, C.W]] : [[W * .76, H * .54, U * .5, U * .46, C.S], [W * .56, H * .1, U * .12, U * .1, C.W], 0, 0, 0, [W * .62, H * 1.02, U * .4, U * .2, C.W], [W * .94, H * 1.02, U * .42, U * .26, C.W]],
+  add(scene('last', 'last', 'plum', '', [el('h2', 'lg', 'One last thing'), el('p', 'say', say(D.companionLine || 'Something for the whole year.')), o], (W, H, P, U) => ({ bg: C.M, b: P ? [[W * .5, H * .8, U * .6, U * .42, C.S], [W * .02, H * .58, U * .14, U * .14, C.W], 0, 0, 0, [W * .24, H * 1.02, U * .5, U * .2, C.W], [W * .95, H * 1.03, U * .34, U * .24, C.W]] : [[W * .76, H * .54, U * .5, U * .46, C.S], [W * .56, H * .1, U * .12, U * .1, C.W], 0, 0, 0, [W * .62, H * 1.02, U * .4, U * .2, C.W], [W * .94, H * 1.02, U * .42, U * .26, C.W]],
     num: { x: P ? W * .5 : W * .76, y: P ? H * .77 : H * .55, h: P ? U * .48 : Math.min(U * .46, W * .26), c: C.G, look: P ? [-.3, -1] : [-1, -.1] } }), { mh: '54%', enter() { Gift.store.set('twenty.done', '1') } }));
 }
 function morning(W, H, P, U) { return { bg: C.S, b: P ? [[W * .5, H * .66, U * .46, U * .46, C.M, { wob: .3 }], [W * .06, H * .52, U * .2, U * .07, C.W, { n: 2.4 }], [W * .98, H * .47, U * .17, U * .06, C.W, { n: 2.4 }], [W * .5, H * 1.04, U * .8, U * .24, C.W], 0, [W * .1, H * .98, U * .42, U * .22, C.W], [W * .92, H * 1.0, U * .4, U * .26, C.W]]
@@ -411,7 +412,7 @@ function morning(W, H, P, U) { return { bg: C.S, b: P ? [[W * .5, H * .66, U * .
 /* the odometer turns: strain, strain, then nine tips over and takes the one with it */
 function theMoment() {
   if (busy) return; busy = true; play('tap'); const s = cur, i = list.findIndex(x => x.id === 'twenty');
-  const land = () => { num.roll1 = num.roll9 = 1; rolled = true; mood('twenty'); at = i; enter(list[i], 1, 'burst'); busy = false };
+  const land = () => { num.roll1 = num.roll9 = 1; rolled = true; mood('twenty'); play('boom'); at = i; enter(list[i], 1, 'burst'); busy = false };
   if (calm.matches) return land();
   s.el.style.setProperty('--d', 1); s.el.dataset.state = 'out'; s.el.inert = true; $('#prev').hidden = $('#segs').hidden = true;
   num.x.t = W / 2; num.y.t = H * .47; num.h.t = Math.min(W * .56, H * .6); num.look = [0, -1]; blobs[0].p.x.t = W / 2; blobs[0].p.y.t = H * .47; blobs[0].p.rx.t = blobs[0].p.ry.t = U * .62;
@@ -420,6 +421,7 @@ function theMoment() {
   const out = q => 1 - Math.pow(1 - q, 3), inn = q => q * q * q, io = q => q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2, r9 = v => num.roll9 = v, r1 = v => num.roll1 = v;
   const strain = (a, sh) => { play('tick'); num.sx.s = 3 * sh; num.sy.s = -4 * sh; tw(0, a, 260, out, r9, () => { num.x.s = 420 * sh; tw(a, 0, 240, inn, r9, () => { num.y.s = 420 * sh; num.sy.s = -4 }) }) };
   setTimeout(() => { strain(.14, 1); glow(1.24, C.G) }, 750);
+  setTimeout(() => play('riser'), 1780); setTimeout(() => mood(null), 2300);
   setTimeout(() => { strain(.3, 1.5); glow(1.12, C.G); blobs[0].to = hex('#a3285a') }, 1550);
   setTimeout(() => { play('drum'); num.sy.t = .86; num.sx.t = 1.08; glow(1.02, C.M); blobs[0].to = hex(C.G) }, 2250);
   setTimeout(() => { num.sy.t = num.sx.t = 1; num.sy.s = 6; tw(0, 1, 620, io, r9); setTimeout(() => tw(0, 1, 560, io, r1, () => { play('reveal'); num.y.s = 900; num.sy.s = -9; num.sx.s = 7;
@@ -449,7 +451,7 @@ function drawing(kind) { const { K, K2, G, M, L, S, W } = C, bg = c => `<path fi
 /* ================================================================ go */
 resize(); addEventListener('resize', resize); requestAnimationFrame(frame);
 document.fonts?.ready.then(() => cur && fit(cur));
-Gift.preload().catch(() => {});
+Gift.preload().catch(() => {}); try { globalThis.Sound?.preload?.() } catch {}
 if (!PREVIEW && Date.now() < Date.parse(PUBLIC.opensAt)) enter(lockScene(), 1);
 else { world(hello, 'still'); num.h.v = 0; gate() }
 if (PREVIEW) globalThis.__story = { get id() { return cur?.id }, get at() { return at }, list, next, prev, go, get show() { return show }, get busy() { return busy }, get fps() { return frames } };

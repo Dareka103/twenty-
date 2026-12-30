@@ -12,14 +12,23 @@
   // so looping from the middle of that roll is seamless whatever padding the decoder leaves.
   var LOOP = { nineteen: 83.478254, turn: 15.652177, twenty: 50.086961, letter: 55.652177 };
   var IN = 0.25, FIRST = 0.5;
-  var FX = ['tap', 'whoosh', 'pop', 'count', 'drum', 'reveal', 'oops', 'shutter', 'heart', 'unlock', 'confetti', 'tick', 'done'];
-  var DUCK = { drum: 1.5, reveal: 1.6, unlock: 1.5, confetti: 1.2 };   // seconds the music steps back
+  var FX = ['tap', 'whoosh', 'pop', 'count', 'drum', 'reveal', 'oops', 'shutter', 'heart', 'unlock', 'confetti', 'tick', 'done', 'scratch', 'riser', 'boom', 'claps', 'drip', 'fall', 'nope'];
+  var DUCK = { drum: 1.5, reveal: 1.6, unlock: 1.5, confetti: .5, claps: 1.4, fall: 1, nope: .6, scratch: .5 };   // seconds the music steps back
   var MUSIC = 0.5, EFFECTS = 0.85, FADE = 1.5, KEY = 'twenty.muted';
 
-  var ctx, master, musicBus, duckBus, fxBus;
+  var ctx, master, musicBus, duckBus, fxBus, tone;
   var started = false, wanted = null, voice = null, fading = [], everPlayed = false;
   var buffers = {}, loading = {};
   var muted = false;
+  // The gift's own music: cut from one song, stored encrypted, playable only once the gift is unlocked.
+  var hold = !!(globalThis.PUBLIC && PUBLIC.music), CUT = null, cutKey = null, sealed = {};
+  function seal(name) { return sealed[name] || (sealed[name] = fetch(BASE + 'music/' + name + '.bin').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(function () { delete sealed[name]; throw 0; })); }
+  function custom(cuts, key) {
+    if (!cuts || !key) { hold = false; shift(); return; }
+    crypto.subtle.importKey('raw', Uint8Array.from(atob(key), function (c) { return c.charCodeAt(0); }), 'AES-GCM', false, ['decrypt'])
+      .then(function (k) { cutKey = k; CUT = cuts; }, nop).then(function () { hold = false; shift(); if (started) rest4(); });
+  }
+  function rest4() { ['nineteen', 'turn', 'twenty', 'letter'].reduce(function (p, n) { return p.then(function () { return load(n); }); }, Promise.resolve()).catch(nop); }
   try { muted = localStorage.getItem(KEY) === '1'; } catch (e) {}
 
   function quiet(fn) { return function () { try { return fn.apply(null, arguments); } catch (e) {} }; }
@@ -36,7 +45,7 @@
     ctx = new AC();
     master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination);
     musicBus = ctx.createGain(); musicBus.gain.value = MUSIC;
-    duckBus = ctx.createGain(); musicBus.connect(duckBus); duckBus.connect(master);
+    duckBus = ctx.createGain(); tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 20000; tone.Q.value = .5; musicBus.connect(tone); tone.connect(duckBus); duckBus.connect(master);
     fxBus = ctx.createGain(); fxBus.gain.value = EFFECTS; fxBus.connect(master);
     var s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(master); s.start(0);  // unlocks older iOS
     return true;
@@ -54,10 +63,11 @@
   function load(name) {
     if (buffers[name]) return Promise.resolve(buffers[name]);
     if (loading[name]) return loading[name];
-    return (loading[name] = fetch(BASE + name + '.mp3').then(function (r) {
+    var cut = LOOP[name] && CUT && CUT[name];
+    return (loading[name] = (cut ? seal(name).then(function (b) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, cutKey, b.slice(12)); }) : fetch(BASE + name + '.mp3').then(function (r) {
       if (!r.ok) throw 0;
       return r.arrayBuffer();
-    }).then(function (data) {
+    })).then(function (data) {
       return new Promise(function (ok, no) { var p = ctx.decodeAudioData(data, ok, no); if (p && p.catch) p.catch(no); });
     }).then(function (buf) {
       var lead = 0;
@@ -67,7 +77,7 @@
         lead = i < top ? Math.max(0, i / buf.sampleRate - 0.002) : 0;
       }
       return (buffers[name] = { buf: buf, lead: lead });
-    }).catch(function () { delete loading[name]; return null; }));
+    }).catch(function () { delete loading[name]; if (cut) { delete CUT[name]; return load(name); } return null; }));
   }
 
   // equal-power fades, tracked here so an interrupted fade carries on from where it is
@@ -92,8 +102,8 @@
   }
 
   function shift() {
-    if (!started || !ctx) return;
-    var name = wanted;
+    if (!started || !ctx || hold) return;
+    var name = wanted, c = CUT && CUT[name];
     if (voice && voice.name === name) return;
     if (!name) { retire(); return; }
     load(name).then(quiet(function (item) {
@@ -102,16 +112,16 @@
       var back = fading.filter(function (v) { return v.name === name; })[0];
       if (back) { fading.splice(fading.indexOf(back), 1); voice = back; fade(back, 1, FADE); return; }
       var src = ctx.createBufferSource(), g = ctx.createGain();
-      src.buffer = item.buf; src.loop = true; src.loopStart = IN; src.loopEnd = IN + LOOP[name];
+      src.buffer = item.buf; src.loop = true; c = CUT && CUT[name]; src.loopStart = c ? c.start : IN; src.loopEnd = c ? c.end : IN + LOOP[name];
       g.gain.value = 0; src.connect(g); g.connect(musicBus);
-      src.start(0, FIRST);                      // the first beat of the piece
+      src.start(0, c ? c.first : FIRST);                      // the first beat of the piece
       voice = { name: name, src: src, gain: g, a: 0, b: 0, t0: ctx.currentTime, dur: 0.01 };
-      fade(voice, 1, everPlayed ? FADE : 0.5); everPlayed = true;
+      fade(voice, 1, c && c.fade ? c.fade : everPlayed ? FADE : 0.5); everPlayed = true;
     }));
   }
   function retire() {
     if (!voice) return;
-    fade(voice, 0, FADE); fading.push(voice); voice = null;
+    fade(voice, 0, CUT && CUT[wanted] && CUT[wanted].fade < .1 ? .08 : FADE); fading.push(voice); voice = null;
     setTimeout(quiet(sweep), FADE * 1000 + 200);
   }
 
@@ -129,7 +139,8 @@
     started = true;
     var first = wanted || 'nineteen';
     shift();
-    Promise.all([load(first)].concat(FX.map(load))).then(function () {
+    Promise.all((hold ? [] : [load(first)]).concat(FX.map(load))).then(function () {
+      if (hold || CUT) return;
       return Object.keys(LOOP).reduce(function (p, n) { return p.then(function () { return load(n); }); }, Promise.resolve());
     }).catch(nop);
   }
@@ -154,6 +165,9 @@
     }));
   }
 
+  // muffle(true): the music drops behind a door, as when the room goes quiet
+  function muffle(on) { if (!ctx) return; var f = tone.frequency, t = ctx.currentTime; f.cancelScheduledValues(t); f.setTargetAtTime(on ? 320 : 20000, t, on ? .06 : .35); }
+
   function mute(on) {
     muted = on === undefined ? true : !!on;
     try { localStorage.setItem(KEY, muted ? '1' : '0'); } catch (e) {}
@@ -173,7 +187,7 @@
   });
 
   globalThis.Sound = {
-    start: quiet(start), mood: quiet(mood), play: quiet(play), mute: quiet(mute),
+    start: quiet(start), mood: quiet(mood), play: quiet(play), mute: quiet(mute), muffle: quiet(muffle), custom: quiet(custom), preload: quiet(function () { if (hold) seal('nineteen').catch(nop); }),
     get muted() { return muted; },
     get state() { return { context: ctx ? ctx.state : 'none', mood: voice ? voice.name : null, wanted: wanted, loaded: Object.keys(buffers) }; }
   };

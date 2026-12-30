@@ -47,7 +47,7 @@
   function change(next, message) { const before = state; state = next; save(); render(); if (message) toast(message, before); }
   const edit = fn => { const s = structuredClone(state); fn(s); return s; };
 
-  const nick = () => content.nickname || content.name;
+  const nick = () => { const n = content.nicknames; return n?.length ? n[((L.diff ? Math.abs(L.diff('2026-12-31', today)) : 0) % n.length)] : content.nickname || content.name; };
   const cap1 = s => s[0].toUpperCase() + s.slice(1);
   const dateText = d => `${L.dayNum(d)} ${L.monthName(d)}`;
   const whenText = d => d === today ? 'today' : d === L.add(today, 1) ? 'tomorrow' : L.diff(today, d) < 7 && d > today ? L.dayName(d) : `${L.dayName(d)} ${dateText(d)}`;
