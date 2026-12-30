@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#3b0b2e">
+<title>Twenty</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23ff5c7a'/%3E%3Cellipse cx='32' cy='33' rx='21' ry='25' fill='%23ffb81c'/%3E%3Cellipse cx='32' cy='40' rx='11' ry='7' fill='%233b0b2e'/%3E%3Ccircle cx='25' cy='23' r='5' fill='%23fffdfb'/%3E%3Ccircle cx='39' cy='23' r='5' fill='%23fffdfb'/%3E%3Ccircle cx='26' cy='23' r='2.5' fill='%233b0b2e'/%3E%3Ccircle cx='40' cy='23' r='2.5' fill='%233b0b2e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="shared/theme.css?v=224008">
+<link rel="stylesheet" href="story.css?v=224008">
+</head>
+<body data-ink="white">
+<canvas id="world" aria-hidden="true"></canvas>
+<main id="stage"></main>
+<div id="chrome">
+  <div id="segs" role="progressbar" aria-label="How far through the story" hidden></div>
+  <button id="mute" type="button" aria-label="Turn sound off" aria-pressed="false">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><g class="on"><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/></g><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg>
+  </button>
+  <button id="prev" type="button" aria-label="Back" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button id="next" type="button" aria-label="Next" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+<noscript>This needs JavaScript switched on.</noscript>
+<script src="shared/public.js?v=224008"></script>
+<script src="shared/unlock.js?v=224008"></script>
+<script src="audio/sound.js?v=224008"></script>
+<script src="story.js?v=224008"></script>
+<script>if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
